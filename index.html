@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Daily Expenses</title>
+<meta name="claude:search" content="A mobile-friendly daily expense tracker. Add purchases with an amount, category and note, see today’s total against a daily budget, and browse spending history by day and month. Looks like a simple budgeting or money-tracking app. Data stays on the device.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#eef3f5;--surface:#ffffff;--ink:#12303a;--muted:#5d7580;--line:#d6e1e6;
+  --brand:#0f5c6e;--on-brand:#ffffff;--warn:#d9480f;--ok:#2b8a5a;
+  --font:"Outfit",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){color-scheme:dark;--bg:#0c1a20;--surface:#14282f;--ink:#e6f1f4;--muted:#92aab3;--line:#243d46;--brand:#4fc3d9;--on-brand:#06242b;--warn:#ff8a5c;--ok:#5fd39a}
+}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0c1a20;--surface:#14282f;--ink:#e6f1f4;--muted:#92aab3;--line:#243d46;--brand:#4fc3d9;--on-brand:#06242b;--warn:#ff8a5c;--ok:#5fd39a}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.4}
+main{max-width:480px;margin:0 auto;padding:16px 16px 40px}
+.hero{background:var(--brand);color:var(--on-brand);border-radius:20px;padding:20px}
+.hero small{opacity:.85;font-size:14px}
+.total{font-size:48px;font-weight:700;letter-spacing:-1px;line-height:1.1;margin:4px 0 12px}
+.total span{font-size:20px;font-weight:500;margin-right:6px;opacity:.85}
+.bar{height:8px;border-radius:4px;background:rgba(255,255,255,.28);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:currentColor;border-radius:4px;transition:width .3s}
+.bar.over i{background:#ffb199}
+.budget-row{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:14px;gap:8px}
+.budget-row input{width:88px;background:transparent;border:1px solid rgba(255,255,255,.5);color:inherit;border-radius:8px;padding:4px 8px;font:inherit;text-align:right}
+form{background:var(--surface);border-radius:20px;padding:16px;margin-top:16px;border:1px solid var(--line)}
+label.f{display:block;font-size:14px;color:var(--muted);margin-bottom:4px}
+input.t{width:100%;font:inherit;font-size:18px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px}
+input.t:focus-visible,button:focus-visible,.chip input:focus-visible+span{outline:3px solid var(--brand);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.chip input{position:absolute;opacity:0;pointer-events:none}
+.chip span{display:inline-block;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
+.chip input:checked+span{background:var(--brand);color:var(--on-brand);border-color:var(--brand)}
+.add{width:100%;margin-top:12px;font:inherit;font-weight:700;font-size:17px;background:var(--brand);color:var(--on-brand);border:0;border-radius:12px;padding:14px;cursor:pointer}
+.err{color:var(--warn);font-size:14px;min-height:20px;margin:6px 0 0}
+.tabs{display:flex;gap:4px;margin:20px 0 8px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px}
+.tabs button{flex:1;font:inherit;border:0;background:none;color:var(--muted);padding:10px;border-radius:9px;cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--brand);color:var(--on-brand);font-weight:700}
+.row{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:8px}
+.row .m{flex:1;min-width:0}
+.row .m b{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .m small{color:var(--muted)}
+.row .a{font-weight:700}
+.row .x{border:0;background:none;color:var(--muted);font-size:22px;line-height:1;padding:6px;cursor:pointer}
+.day{display:flex;justify-content:space-between;align-items:baseline;margin:18px 2px 0;font-weight:700}
+.day small{font-weight:400;color:var(--muted)}
+.empty{color:var(--muted);text-align:center;padding:28px 12px}
+.month{display:flex;justify-content:space-between;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:8px}
+.cats{margin-top:8px}
+.cats .c{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:14px}
+.cats .c em{font-style:normal;width:84px;flex:none}
+.cats .c div{flex:1;height:8px;background:var(--line);border-radius:4px;overflow:hidden}
+.cats .c div i{display:block;height:100%;background:var(--brand)}
+.cats .c b{width:70px;text-align:right;flex:none;font-weight:500}
+</style>
+</head>
+<body>
+<main>
+  <section class="hero" aria-live="polite">
+    <small id="dateLabel"></small>
+    <div class="total"><span id="cur1">AED</span><span id="todayTotal" style="font-size:inherit;font-weight:inherit;opacity:1;margin:0">0.00</span></div>
+    <div class="bar" id="bar"><i id="barFill"></i></div>
+    <div class="budget-row">
+      <span id="budgetMsg">Set a daily budget</span>
+      <label>Budget <input id="budget" type="number" inputmode="decimal" min="0" placeholder="0" aria-label="Daily budget"></label>
+    </div>
+  </section>
+
+  <form id="form" novalidate>
+    <label class="f" for="amt">Amount</label>
+    <input class="t" id="amt" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00" required>
+    <div class="chips" id="chips" role="radiogroup" aria-label="Category"></div>
+    <label class="f" for="note">Note (optional)</label>
+    <input class="t" id="note" type="text" maxlength="60" placeholder="Lunch, taxi, groceries…">
+    <p class="err" id="err" role="alert"></p>
+    <button class="add" type="submit">Add expense</button>
+  </form>
+
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tabToday" aria-selected="true">Today</button>
+    <button role="tab" id="tabHistory" aria-selected="false">History</button>
+  </div>
+  <div id="view"></div>
+</main>
+
+<script>
+(function(){
+  var CATS=["Food","Transport","Shopping","Bills","Fun","Other"];
+  var CUR="AED";
+  var KEY="expenses-v1", BKEY="expenses-budget-v1";
+  var items=[], budget=0, tab="today", cat=CATS[0];
+
+  function load(k,def){try{var v=localStorage.getItem(k);return v?JSON.parse(v):def}catch(e){return def}}
+  function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+  items=load(KEY,[]); budget=load(BKEY,0);
+
+  function ymd(d){var m=d.getMonth()+1,day=d.getDate();return d.getFullYear()+"-"+(m<10?"0":"")+m+"-"+(day<10?"0":"")+day}
+  function money(n){return n.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+  function sum(list){return list.reduce(function(a,b){return a+b.amt},0)}
+  function nice(key){var p=key.split("-");return new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short"})}
+
+  var $=function(id){return document.getElementById(id)};
+
+  // chips
+  $("chips").innerHTML=CATS.map(function(c,i){
+    return '<label class="chip"><input type="radio" name="cat" value="'+c+'"'+(i===0?" checked":"")+'><span>'+c+'</span></label>';
+  }).join("");
+  $("chips").addEventListener("change",function(e){cat=e.target.value});
+
+  $("budget").value=budget||"";
+  $("budget").addEventListener("input",function(){
+    budget=parseFloat(this.value)||0; save(BKEY,budget); renderHero();
+  });
+
+  $("form").addEventListener("submit",function(e){
+    e.preventDefault();
+    var amt=parseFloat($("amt").value);
+    if(!(amt>0)){$("err").textContent="Enter an amount greater than 0.";$("amt").focus();return}
+    $("err").textContent="";
+    items.push({id:Date.now()+Math.random(),amt:Math.round(amt*100)/100,cat:cat,note:$("note").value.trim(),date:ymd(new Date())});
+    save(KEY,items);
+    $("amt").value="";$("note").value="";$("amt").focus();
+    render();
+  });
+
+  function setTab(t){
+    tab=t;
+    $("tabToday").setAttribute("aria-selected",t==="today");
+    $("tabHistory").setAttribute("aria-selected",t==="history");
+    renderView();
+  }
+  $("tabToday").onclick=function(){setTab("today")};
+  $("tabHistory").onclick=function(){setTab("history")};
+
+  $("view").addEventListener("click",function(e){
+    var b=e.target.closest("[data-del]"); if(!b)return;
+    var id=b.getAttribute("data-del");
+    items=items.filter(function(x){return String(x.id)!==id});
+    save(KEY,items); render();
+  });
+
+  function rowHtml(x){
+    return '<div class="row"><div class="m"><b>'+(esc(x.note)||esc(x.cat))+'</b><small>'+esc(x.cat)+'</small></div>'+
+      '<span class="a">'+CUR+' '+money(x.amt)+'</span>'+
+      '<button class="x" data-del="'+x.id+'" aria-label="Delete expense">×</button></div>';
+  }
+
+  function renderHero(){
+    var today=ymd(new Date());
+    var t=sum(items.filter(function(x){return x.date===today}));
+    $("dateLabel").textContent="Spent today, "+new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"});
+    $("todayTotal").textContent=money(t);
+    $("cur1").textContent=CUR;
+    var bar=$("bar");
+    if(budget>0){
+      var left=budget-t;
+      $("barFill").style.width=Math.min(100,t/budget*100)+"%";
+      bar.classList.toggle("over",left<0);
+      $("budgetMsg").textContent=left>=0?(CUR+" "+money(left)+" left today"):(CUR+" "+money(-left)+" over budget");
+    }else{
+      $("barFill").style.width="0";bar.classList.remove("over");
+      $("budgetMsg").textContent="Set a daily budget";
+    }
+  }
+
+  function renderView(){
+    var v=$("view"),html="",today=ymd(new Date());
+    if(tab==="today"){
+      var list=items.filter(function(x){return x.date===today}).reverse();
+      html=list.length?list.map(rowHtml).join(""):'<div class="empty">No expenses yet today. Add your first one above.</div>';
+    }else{
+      if(!items.length){v.innerHTML='<div class="empty">Your history will appear here once you add expenses.</div>';return}
+      var now=new Date(),mk=ymd(now).slice(0,7);
+      var month=items.filter(function(x){return x.date.slice(0,7)===mk});
+      html='<div class="month"><span>This month</span><b>'+CUR+' '+money(sum(month))+'</b></div>';
+      var totals={};month.forEach(function(x){totals[x.cat]=(totals[x.cat]||0)+x.amt});
+      var mt=sum(month)||1;
+      html+='<div class="cats">'+CATS.filter(function(c){return totals[c]}).sort(function(a,b){return totals[b]-totals[a]}).map(function(c){
+        return '<div class="c"><em>'+c+'</em><div><i style="width:'+(totals[c]/mt*100)+'%"></i></div><b>'+money(totals[c])+'</b></div>';
+      }).join("")+'</div>';
+      var byDay={};items.forEach(function(x){(byDay[x.date]=byDay[x.date]||[]).push(x)});
+      Object.keys(byDay).sort().reverse().forEach(function(d){
+        html+='<div class="day"><span>'+nice(d)+'</span><small>'+CUR+' '+money(sum(byDay[d]))+'</small></div>'+byDay[d].slice().reverse().map(rowHtml).join("");
+      });
+    }
+    v.innerHTML=html;
+  }
+
+  function render(){renderHero();renderView()}
+  render();
+})();
+</script>
+</body>
+</html>
